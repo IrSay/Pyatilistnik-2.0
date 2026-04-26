@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Пятилистник наставничества</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --text-dark: #3a2d4a;
+    --text-mid: #6b5a7e;
+    --bg: #fdf8ff;
+    --font: 'Nunito', sans-serif;
+    --panel-w: 380px;
+    --radius: 24px;
+    --grad: linear-gradient(90deg, #c478f5 0%, #ff99c8 50%, #5ab8f5 100%);
+  }
+  html, body { height: 100%; font-family: var(--font); background: var(--bg); color: var(--text-dark); overflow-x: hidden; }
+
+  /* ── AMBIENT BG ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 20%, #e8c0fc33 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, #a8defa33 0%, transparent 50%),
+      radial-gradient(circle at 60% 30%, #ff99c822 0%, transparent 40%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── SCREENS ── */
+  .screen { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 24px; }
+  .screen-hidden { display: none; }
+
+  /* ══════════════════════════════
+     LEGEND SLIDE
+  ══════════════════════════════ */
+  .legend-wrap {
+    max-width: 680px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+    animation: fadeUp 0.9s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .legend-title {
+    font-size: clamp(26px, 5vw, 40px);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+    text-align: center;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .legend-card {
+    background: rgba(255,255,255,0.72);
+    backdrop-filter: blur(12px);
+    border: 1.5px solid rgba(196,120,245,0.2);
+    border-radius: 28px;
+    padding: 36px 40px;
+    box-shadow: 0 8px 40px rgba(180,140,220,0.12);
+  }
+
+  .legend-text {
+    font-size: clamp(15px, 2vw, 17px);
+    line-height: 1.85;
+    color: var(--text-dark);
+    font-weight: 600;
+    text-align: center;
+  }
+  .legend-text b {
+    font-weight: 800;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .legend-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 36px;
+    border-radius: 99px;
+    background: var(--grad);
+    color: #fff;
+    font-family: var(--font);
+    font-size: 15px;
+    font-weight: 800;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(196,120,245,0.35);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    letter-spacing: 0.2px;
+  }
+  .legend-btn:hover { transform: scale(1.04); box-shadow: 0 10px 32px rgba(196,120,245,0.45); }
+  .legend-btn:active { transform: scale(0.98); }
+  .legend-btn-arrow { font-size: 18px; }
+
+  /* ── FALLING PETALS ── */
+  .petals-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  /* petal shape rendered as inline SVG in JS */
+  @keyframes fall {
+    0%   { opacity: 0;   transform: translateY(0)    rotate(0deg)   scale(0.8); }
+    5%   { opacity: 0.7; }
+    90%  { opacity: 0.5; }
+    100% { opacity: 0;   transform: translateY(105vh) rotate(360deg) scale(1.1); }
+  }
+  @keyframes sway {
+    0%, 100% { margin-left: 0; }
+    25%       { margin-left: 30px; }
+    75%       { margin-left: -30px; }
+  }
+
+  /* ══════════════════════════════
+     FLOWER SLIDE  (same as before)
+  ══════════════════════════════ */
+  .app { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 32px 16px 48px; animation: fadeUp 0.6s ease both; }
+
+  .header { text-align: center; margin-bottom: 8px; }
+  .header h1 { font-size: clamp(22px, 4vw, 32px); font-weight: 800; letter-spacing: -0.5px; line-height: 1.2; }
+  .grad-word { background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .plain-word { background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hint { font-size: 14px; color: var(--text-mid); margin-top: 6px; font-weight: 600; }
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    margin-top: 12px; padding: 16px 36px;
+    border-radius: 99px;
+    background: var(--grad);
+    color: #fff;
+    font-family: var(--font); font-size: 15px; font-weight: 800;
+    border: none;
+    cursor: pointer;
+    letter-spacing: 0.2px;
+    box-shadow: 0 6px 24px rgba(196,120,245,0.35);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .back-btn:hover { transform: scale(1.04); box-shadow: 0 10px 32px rgba(196,120,245,0.45); }
+  .back-btn:active { transform: scale(0.98); }
+
+  .tracker { display: flex; align-items: center; gap: 8px; margin: 14px 0 24px; font-size: 13px; font-weight: 700; color: var(--text-mid); }
+  .tracker-dots { display: flex; gap: 5px; }
+  .tracker-dot { width: 10px; height: 10px; border-radius: 50%; background: #e0d4f0; transition: background 0.3s, transform 0.3s; }
+  .tracker-dot.done { transform: scale(1.2); }
+
+  .main { display: flex; align-items: flex-start; justify-content: center; gap: 32px; width: 100%; max-width: 860px; }
+  .flower-wrap { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
+  svg#flower { width: clamp(260px, 42vw, 380px); height: clamp(260px, 42vw, 380px); overflow: visible; filter: drop-shadow(0 8px 32px rgba(180,140,220,0.18)); }
+
+  .petal-group { cursor: pointer; transition: transform 0.18s ease; transform-origin: 190px 190px; }
+  .petal-group:hover  { transform: scale(1.06); }
+  .petal-group.active { transform: scale(1.08); }
+  .petal-shape { transition: filter 0.2s; }
+  .petal-group:hover .petal-shape, .petal-group.active .petal-shape { filter: brightness(0.92) saturate(1.3); }
+  .petal-group.visited .petal-shape { filter: saturate(0.6) brightness(1.08); }
+  .petal-label { font-family: var(--font); font-size: 10px; font-weight: 700; fill: #4a3060; text-anchor: middle; pointer-events: none; }
+  #center-group { cursor: pointer; transition: transform 0.18s ease; transform-origin: 190px 190px; }
+  #center-group:hover  { transform: scale(1.1); }
+  #center-group.active { transform: scale(1.12); }
+  .check-badge { display: none; }
+  .petal-group.visited  .check-badge { display: block; }
+  #center-group.visited .check-badge { display: block; }
+
+  .panel { width: var(--panel-w); min-height: 300px; border-radius: var(--radius); padding: 28px 28px 24px; background: #fff; border: 2px solid transparent; box-shadow: 0 4px 32px rgba(180,140,220,0.13); opacity: 0; transform: translateX(20px); transition: opacity 0.28s ease, transform 0.28s ease, border-color 0.3s; pointer-events: none; position: relative; }
+  .panel.visible { opacity: 1; transform: translateX(0); pointer-events: all; }
+  .panel-close { position: absolute; top: 16px; right: 18px; background: none; border: none; font-size: 20px; color: #b0a0c8; cursor: pointer; line-height: 1; font-weight: 700; padding: 4px 8px; border-radius: 8px; transition: background 0.15s, color 0.15s; }
+  .panel-close:hover { background: #f0e8fa; color: #7a5a9a; }
+  .panel-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .panel-icon-circle { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .panel-step-badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 12px; border-radius: 99px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .panel h2 { font-size: 17px; font-weight: 800; color: var(--text-dark); margin-bottom: 14px; line-height: 1.35; }
+  .panel ul { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+  .panel ul li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.55; color: var(--text-dark); }
+  .bullet { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; display: inline-block; }
+
+  .panel-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; min-height: 280px; text-align: center; gap: 12px; }
+  .panel-empty .arrow-hint { font-size: 36px; opacity: 0.5; animation: bounce 1.6s ease-in-out infinite; }
+  .panel-empty p { font-size: 14px; color: var(--text-mid); font-weight: 600; max-width: 220px; line-height: 1.6; }
+  @keyframes bounce { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-8px); } }
+
+  .completion { display: none; position: fixed; inset: 0; z-index: 100; align-items: center; justify-content: center; background: rgba(60,30,80,0.35); backdrop-filter: blur(6px); }
+  .completion.show { display: flex; }
+  .completion-card { background: #fff; border-radius: 32px; padding: 48px 44px 40px; text-align: center; max-width: 380px; width: 90%; box-shadow: 0 16px 64px rgba(100,50,160,0.25); animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes popIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .completion-flower { font-size: 64px; margin-bottom: 16px; display: block; }
+  .completion-card h2 { font-size: 24px; font-weight: 800; color: var(--text-dark); margin-bottom: 12px; }
+  .completion-card p  { font-size: 15px; color: var(--text-mid); font-weight: 600; line-height: 1.65; }
+  .completion-btn { display: inline-block; margin-top: 24px; padding: 12px 32px; border-radius: 99px; background: var(--grad); color: #fff; font-family: var(--font); font-size: 14px; font-weight: 800; border: none; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; box-shadow: 0 4px 16px rgba(160,100,240,0.3); }
+  .completion-btn:hover { transform: scale(1.04); }
+
+
+  /* ── AI ADVICE BUTTON ── */
+  .advice-btn-wrap {
+    display: none;
+    justify-content: center;
+    margin-top: 16px;
+    animation: fadeUp 0.5s ease both;
+  }
+  .advice-btn-wrap.show { display: flex; }
+  .advice-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 16px 36px; border-radius: 99px;
+    background: var(--grad); color: #fff;
+    font-family: var(--font); font-size: 15px; font-weight: 800;
+    border: none; cursor: pointer; letter-spacing: 0.2px;
+    box-shadow: 0 6px 24px rgba(196,120,245,0.4);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .advice-btn:hover { transform: scale(1.04); box-shadow: 0 10px 32px rgba(196,120,245,0.5); }
+  .advice-btn:active { transform: scale(0.98); }
+
+  /* ── AI MODAL ── */
+  .ai-modal {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    align-items: center; justify-content: center;
+    background: rgba(40,20,60,0.45); backdrop-filter: blur(8px);
+    padding: 16px;
+  }
+  .ai-modal.show { display: flex; }
+  .ai-card {
+    background: #fff; border-radius: 32px;
+    padding: 36px 36px 28px;
+    max-width: 560px; width: 100%;
+    box-shadow: 0 20px 80px rgba(100,50,160,0.28);
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    display: flex; flex-direction: column; gap: 18px;
+    max-height: 90vh; overflow-y: auto;
+    position: relative;
+  }
+  .ai-card-close {
+    position: absolute; top: 18px; right: 20px;
+    background: none; border: none; font-size: 20px;
+    color: #b0a0c8; cursor: pointer; font-weight: 700;
+    padding: 4px 8px; border-radius: 8px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .ai-card-close:hover { background: #f0e8fa; color: #7a5a9a; }
+  .ai-flower-icon { font-size: 48px; text-align: center; }
+  .ai-greeting {
+    font-size: 15px; font-weight: 600; color: var(--text-mid);
+    line-height: 1.75; text-align: center;
+  }
+  .ai-greeting b { color: var(--text-dark); font-weight: 800; }
+  .ai-input-area {
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .ai-textarea {
+    width: 100%; min-height: 110px; padding: 14px 16px;
+    border-radius: 16px; border: 2px solid #e0d0f8;
+    font-family: var(--font); font-size: 14px; font-weight: 600;
+    color: var(--text-dark); resize: vertical; outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+  .ai-textarea:focus { border-color: #c478f5; }
+  .ai-textarea::placeholder { color: #b8a8d0; font-weight: 600; }
+  .ai-send-btn {
+    align-self: flex-end;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 28px; border-radius: 99px;
+    background: var(--grad); color: #fff;
+    font-family: var(--font); font-size: 14px; font-weight: 800;
+    border: none; cursor: pointer;
+    box-shadow: 0 4px 16px rgba(196,120,245,0.35);
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+  }
+  .ai-send-btn:hover { transform: scale(1.04); }
+  .ai-send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ── AI RESPONSE ── */
+  .ai-response-wrap {
+    display: none;
+    flex-direction: column; gap: 14px;
+  }
+  .ai-response-wrap.show { display: flex; }
+  .ai-response-label {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
+    text-transform: uppercase; color: #b070f0;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .ai-response-text {
+    font-size: 14px; font-weight: 600; line-height: 1.8;
+    color: var(--text-dark);
+    background: #fdf6ff;
+    border-radius: 16px; padding: 18px 20px;
+    border: 1.5px solid #eed8fc;
+    white-space: pre-wrap;
+    min-height: 60px;
+  }
+  /* ── Закруглённый скроллбар — модальное окно и textarea ── */
+  .ai-card, .ai-textarea {
+    scrollbar-width: thin;
+    scrollbar-color: #c478f5 #f3eaff;
+  }
+  .ai-card::-webkit-scrollbar,
+  .ai-textarea::-webkit-scrollbar {
+    width: 6px;
+  }
+  .ai-card::-webkit-scrollbar-track,
+  .ai-textarea::-webkit-scrollbar-track {
+    background: #f3eaff;
+    border-radius: 99px;
+    margin: 4px;
+  }
+  .ai-card::-webkit-scrollbar-thumb,
+  .ai-textarea::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #c478f5, #ff99c8);
+    border-radius: 99px;
+  }
+  .ai-card::-webkit-scrollbar-thumb:hover,
+  .ai-textarea::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #b060e8, #ff5ea8);
+  }
+  .ai-card::-webkit-scrollbar-corner,
+  .ai-textarea::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .ai-again-btn {
+    align-self: center;
+    padding: 10px 24px; border-radius: 99px;
+    background: none; border: 2px solid #e0d0f8;
+    color: var(--text-mid); font-family: var(--font);
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .ai-again-btn:hover { background: #f5eeff; border-color: #c478f5; }
+
+  /* loading dots */
+  .ai-dots { display: inline-flex; gap: 4px; align-items: center; }
+  .ai-dots span {
+    width: 6px; height: 6px; border-radius: 50%; background: #c478f5;
+    animation: dotPulse 1.2s ease-in-out infinite;
+  }
+  .ai-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .ai-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes dotPulse {
+    0%,80%,100% { transform: scale(0.7); opacity: 0.4; }
+    40%          { transform: scale(1);   opacity: 1; }
+  }
+
+
+  .ai-pdf-btn {
+    align-self: center;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 26px; border-radius: 99px;
+    background: var(--grad); color: #fff;
+    font-family: var(--font); font-size: 13px; font-weight: 800;
+    border: none; cursor: pointer;
+    box-shadow: 0 4px 14px rgba(196,120,245,0.3);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .ai-pdf-btn:hover { transform: scale(1.04); box-shadow: 0 6px 20px rgba(196,120,245,0.4); }
+  @media (max-width: 640px) {
+    .main { flex-direction: column; align-items: center; gap: 20px; }
+    .panel { width: 100%; max-width: 420px; transform: translateY(12px); }
+    .panel.visible { transform: translateY(0); }
+    .panel-empty .arrow-hint { transform: rotate(90deg); animation: none; }
+    .legend-card { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ FALLING PETALS ══ -->
+<div class="petals-canvas" id="petals-canvas"></div>
+
+<!-- ══ SLIDE 1: LEGEND ══ -->
+<div class="screen" id="screen-legend">
+  <div class="legend-wrap">
+    <h1 class="legend-title">Легенда о Пятилистнике наставничества</h1>
+    <div class="legend-card">
+      <p class="legend-text">
+        Говорят, что в стародавние времена, когда люди только учились передавать своё мастерство другим, из земли вырос необычный цветок — с пятью лепестками и светящимся центром, который разгорался ярче каждый раз, когда между людьми рождалось настоящее понимание. Каждый лепесток хранил в себе слова мудрости: <b>расскажи, покажи, сделай вместе, позволь попробовать, спроси</b>.</p>
+      <p class="legend-text" style="margin-top:1.2em;">С тех пор Пятилистник передаётся от наставника к наставляемому: тот, кто однажды увидел его, уже не забывает, как взращивать прекрасное в других.
+      </p>
+    </div>
+    <button class="legend-btn" id="btn-go">
+      Узнать о Пятилистнике наставничества
+      <span class="legend-btn-arrow">🌸</span>
+    </button>
+  </div>
+</div>
+
+<!-- ══ SLIDE 2: FLOWER ══ -->
+<div class="screen-hidden" id="screen-flower">
+<div class="app">
+
+  <div class="header">
+    <h1><span class="grad-word">Пятилистник</span><span class="plain-word"> наставничества</span></h1>
+    <p class="hint">Нажмите на лепесток, чтобы узнать о каждом шаге</p>
+    <button class="back-btn" id="btn-back">Назад к легенде ✨</button>
+  </div>
+
+  <div class="tracker">
+    <span id="tracker-text">Изучено: 0 из 6</span>
+    <div class="tracker-dots" id="tracker-dots"></div>
+  </div>
+
+  <div class="main">
+    <div class="flower-wrap">
+      <svg id="flower" viewBox="0 0 380 380" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="pshadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="rgba(140,80,200,0.15)"/>
+          </filter>
+        </defs>
+
+        <!-- PETAL 1 | верх | сиреневый | 🗣️ -->
+        <g class="petal-group" id="petal-1" data-id="1" filter="url(#pshadow)">
+          <ellipse class="petal-shape" cx="190" cy="78" rx="50" ry="68" fill="#E8C0FC" stroke="#c478f5" stroke-width="2.5"/>
+          <text x="190" y="53" text-anchor="middle" font-size="18" dominant-baseline="central">🗣️</text>
+          <text class="petal-label" x="190" y="74">Я расскажу,</text>
+          <text class="petal-label" x="190" y="87">ты послушай</text>
+          <circle class="check-badge" cx="215" cy="42" r="9" fill="#c478f5"/>
+          <text class="check-badge" x="215" y="42" text-anchor="middle" font-size="11" fill="#fff" font-family="sans-serif" dominant-baseline="central">✓</text>
+        </g>
+
+        <!-- PETAL 2 | правый верх | голубой | 👁️ -->
+        <g class="petal-group" id="petal-2" data-id="2" filter="url(#pshadow)">
+          <ellipse class="petal-shape" cx="297" cy="155" rx="50" ry="68" fill="#A8DEFA" stroke="#5ab8f5" stroke-width="2.5" transform="rotate(72 297 155)"/>
+          <g transform="rotate(72 297 155)">
+            <text x="297" y="130" text-anchor="middle" font-size="18" dominant-baseline="central">👁️</text>
+            <text class="petal-label" x="297" y="151">Я покажу,</text>
+            <text class="petal-label" x="297" y="164">ты посмотри</text>
+          </g>
+          <circle class="check-badge" cx="322" cy="118" r="9" fill="#5ab8f5"/>
+          <text class="check-badge" x="322" y="118" text-anchor="middle" font-size="11" fill="#fff" font-family="sans-serif" dominant-baseline="central">✓</text>
+        </g>
+
+        <!-- PETAL 3 | правый низ | зелёный | 🤝 -->
+        <g class="petal-group" id="petal-3" data-id="3" filter="url(#pshadow)">
+          <ellipse class="petal-shape" cx="256" cy="281" rx="50" ry="68" fill="#D0F4E0" stroke="#6de0a8" stroke-width="2.5" transform="rotate(144 256 281)"/>
+          <g transform="rotate(144 256 281)">
+            <g transform="rotate(180 256 281)">
+              <text x="256" y="258" text-anchor="middle" font-size="18" dominant-baseline="central">🤝</text>
+              <text class="petal-label" x="256" y="279">Сделаем</text>
+              <text class="petal-label" x="256" y="292">вместе</text>
+            </g>
+          </g>
+          <circle class="check-badge" cx="279" cy="318" r="9" fill="#6de0a8"/>
+          <text class="check-badge" x="279" y="318" text-anchor="middle" font-size="11" fill="#fff" font-family="sans-serif" dominant-baseline="central">✓</text>
+        </g>
+
+        <!-- PETAL 4 | левый низ | жёлтый | 🌱 -->
+        <g class="petal-group" id="petal-4" data-id="4" filter="url(#pshadow)">
+          <ellipse class="petal-shape" cx="124" cy="281" rx="50" ry="68" fill="#FCF5BF" stroke="#f0d94a" stroke-width="2.5" transform="rotate(216 124 281)"/>
+          <g transform="rotate(216 124 281)">
+            <g transform="rotate(180 124 281)">
+              <text x="124" y="258" text-anchor="middle" font-size="18" dominant-baseline="central">🌱</text>
+              <text class="petal-label" x="124" y="279">Сделай сам,</text>
+              <text class="petal-label" x="124" y="292">я подскажу</text>
+            </g>
+          </g>
+          <circle class="check-badge" cx="101" cy="318" r="9" fill="#f0d94a"/>
+          <text class="check-badge" x="101" y="318" text-anchor="middle" font-size="11" fill="#7a6200" font-family="sans-serif" dominant-baseline="central">✓</text>
+        </g>
+
+        <!-- PETAL 5 | левый верх | розовый | 💬 -->
+        <g class="petal-group" id="petal-5" data-id="5" filter="url(#pshadow)">
+          <ellipse class="petal-shape" cx="83" cy="155" rx="50" ry="68" fill="#FF99C8" stroke="#ff5ea8" stroke-width="2.5" transform="rotate(288 83 155)"/>
+          <g transform="rotate(288 83 155)">
+            <text x="83" y="130" text-anchor="middle" font-size="18" dominant-baseline="central">💬</text>
+            <text class="petal-label" x="83" y="151">Сделай сам</text>
+            <text class="petal-label" x="83" y="164">и расскажи</text>
+          </g>
+          <circle class="check-badge" cx="58" cy="118" r="9" fill="#ff5ea8"/>
+          <text class="check-badge" x="58" y="118" text-anchor="middle" font-size="11" fill="#fff" font-family="sans-serif" dominant-baseline="central">✓</text>
+        </g>
+
+        <!-- CENTER -->
+        <g id="center-group" data-id="center" filter="url(#pshadow)">
+          <circle cx="190" cy="190" r="62" fill="#fff" stroke="#d0b0f0" stroke-width="3"/>
+          <circle cx="190" cy="190" r="57" fill="none" stroke="#e8d0fc" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <text x="190" y="175" text-anchor="middle" font-size="22" dominant-baseline="central">🔄</text>
+          <text class="petal-label" x="190" y="199" style="font-size:11px; fill:#7a4aaa;">Обратная</text>
+          <text class="petal-label" x="190" y="213" style="font-size:11px; fill:#7a4aaa;">связь</text>
+          <circle class="check-badge" cx="222" cy="158" r="9" fill="#b070f0"/>
+          <text class="check-badge" x="222" y="158" text-anchor="middle" font-size="11" fill="#fff" font-family="sans-serif" dominant-baseline="central">✓</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- PANEL -->
+    <div class="panel" id="panel">
+      <div class="panel-empty" id="panel-empty">
+        <span class="arrow-hint">←</span>
+        <p>Выберите любой лепесток или центр цветка, чтобы начать изучение</p>
+      </div>
+      <div id="panel-content" style="display:none;">
+        <button class="panel-close" id="panel-close" aria-label="Закрыть">✕</button>
+        <div class="panel-header">
+          <div class="panel-icon-circle" id="panel-icon-circle">
+            <span id="panel-icon-emoji" style="font-size:22px;"></span>
+          </div>
+          <div class="panel-step-badge" id="panel-badge"></div>
+        </div>
+        <h2 id="panel-title"></h2>
+        <ul id="panel-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI ADVICE BUTTON -->
+  <div class="advice-btn-wrap" id="advice-btn-wrap">
+    <button class="advice-btn" id="advice-btn">Получить совет от Пятилистника наставничества 🌸</button>
+  </div>
+
+</div>
+</div>
+
+<!-- AI MODAL -->
+<div class="ai-modal" id="ai-modal">
+  <div class="ai-card">
+    <button class="ai-card-close" id="ai-modal-close">✕</button>
+    <div class="ai-flower-icon">🌸</div>
+    <p class="ai-greeting">
+      <b>Приветствую тебя, наставник!</b><br>
+      Расскажи мне о себе и своём наставляемом всё, что считаешь нужным, и я дам тебе мудрый совет. Ты так же можешь задать мне свой вопрос про наставничество, если он у тебя есть.<br><br>
+      <b>Да начнётся волшебство!</b>
+    </p>
+    <div class="ai-input-area" id="ai-input-area">
+      <textarea class="ai-textarea" id="ai-textarea" placeholder="Напиши здесь о себе, своём наставляемом или задай вопрос про наставничество…"></textarea>
+      <button class="ai-send-btn" id="ai-send-btn">Получить совет ✨</button>
+    </div>
+    <div class="ai-response-wrap" id="ai-response-wrap">
+      <div class="ai-response-label">
+        🌸 Совет Пятилистника
+      </div>
+      <div class="ai-response-text" id="ai-response-text"></div>
+      <button class="ai-pdf-btn" id="ai-pdf-btn">Скачать совет в формате PDF 🌸</button>
+      <p style="text-align:center; font-size:12px; color:#b0a0c8; font-weight:600; margin-top:-4px; line-height:1.5;">Файл скачается как .html — открой его в браузере и нажми Ctrl+P → «Сохранить как PDF»</p>
+      <button class="ai-again-btn" id="ai-again-btn">Задать другой вопрос</button>
+    </div>
+  </div>
+</div>
+
+<!-- COMPLETION -->
+<div class="completion" id="completion">
+  <div class="completion-card">
+    <span class="completion-flower">🌸</span>
+    <h2>Вы изучили всю модель</h2>
+    <p>Теперь вы знаете все пять шагов Пятилистника наставничества.<br>Успехов в работе с наставляемым!</p>
+    <button class="completion-btn" id="completion-close">Отлично!</button>
+  </div>
+</div>
+
+<script>
+/* ══ PETALS ANIMATION ══ */
+const PETAL_COLORS = ['#E8C0FC','#A8DEFA','#D0F4E0','#FCF5BF','#FF99C8'];
+const canvas = document.getElementById('petals-canvas');
+const PETAL_COUNT = 18;
+
+// SVG path для формы лепестка (округлый верх с выемкой, заострённый низ — как сакура)
+// viewBox 0 0 40 52
+const PETAL_PATH = 'M20 4 C20 4, 14 0, 8 3 C2 6, 0 13, 2 20 C4 28, 10 38, 20 52 C30 38, 36 28, 38 20 C40 13, 38 6, 32 3 C26 0, 20 4, 20 4 Z';
+
+for (let i = 0; i < PETAL_COUNT; i++) {
+  const color = PETAL_COLORS[i % PETAL_COLORS.length];
+  const strokeColor = color.replace(')', ', 0.6)').replace('rgb', 'rgba');
+  const size  = 18 + Math.random() * 18;
+  const left  = Math.random() * 100;
+  const dur   = 6 + Math.random() * 9;
+  const delay = Math.random() * 12;
+  const rot   = Math.random() * 360;
+
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('viewBox', '0 0 40 52');
+  svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+  const path = document.createElementNS(svgNS, 'path');
+  path.setAttribute('d', PETAL_PATH);
+  path.setAttribute('fill', color);
+  path.setAttribute('fill-opacity', '0.85');
+  svg.appendChild(path);
+
+  svg.style.cssText = `
+    position: absolute;
+    top: -60px;
+    left: ${left}%;
+    width: ${size}px;
+    height: ${size * 1.3}px;
+    opacity: 0;
+    animation: fall ${dur}s ${delay}s linear infinite;
+    transform: rotate(${rot}deg);
+    filter: drop-shadow(0 1px 2px rgba(180,100,220,0.15));
+    pointer-events: none;
+  `;
+
+  canvas.appendChild(svg);
+}
+
+/* ══ SLIDE TRANSITION ══ */
+document.getElementById('btn-go').addEventListener('click', () => {
+  const legend = document.getElementById('screen-legend');
+  const flower = document.getElementById('screen-flower');
+  legend.style.opacity = '0';
+  legend.style.transition = 'opacity 0.5s ease';
+  setTimeout(() => {
+    legend.style.display = 'none';
+    flower.classList.remove('screen-hidden');
+    flower.style.opacity = '0';
+    flower.style.transition = 'opacity 0.5s ease';
+    requestAnimationFrame(() => { flower.style.opacity = '1'; });
+    // Если все элементы уже изучены — показываем кнопку совета
+    if (visited.size === 6) adviceBtnWrap.classList.add('show');
+  }, 500);
+});
+
+/* ══ FLOWER LOGIC ══ */
+const DATA = {
+  "1": {
+    step: "Шаг 1", icon: "🗣️",
+    color: "#E8C0FC", colorDark: "#c478f5", colorText: "#6a1aaa",
+    title: "Расскажите, как выполнять работу",
+    tips: [
+      "Приводите примеры из реального опыта",
+      "Используйте интонации и эмоции — так информация лучше запоминается",
+      "Задавайте вопросы, чтобы проверить понимание",
+      "Просите наставляемого записывать ключевые моменты"
+    ]
+  },
+  "2": {
+    step: "Шаг 2", icon: "👁️",
+    color: "#A8DEFA", colorDark: "#5ab8f5", colorText: "#0a5a8a",
+    title: "Покажите, как выполнять работу",
+    tips: [
+      "Определите фокусы наблюдения на каждом этапе демонстрации: «Следи за списком и номерами»",
+      "При необходимости покажите несколько раз — повторение помогает",
+      "Возвращайтесь к тому, что сказали на предыдущем этапе",
+      "При необходимости давайте пояснения по ходу"
+    ]
+  },
+  "3": {
+    step: "Шаг 3", icon: "🤝",
+    color: "#D0F4E0", colorDark: "#6de0a8", colorText: "#0a5a38",
+    title: "Выполните работу вместе",
+    tips: [
+      "Договоритесь заранее, кто какую часть работы делает, затем поменяйтесь",
+      "Не ругайте за ошибки — вместе исправляйте их",
+      "Обсудите итоги совместной работы и ответьте на все вопросы"
+    ]
+  },
+  "4": {
+    step: "Шаг 4", icon: "🌱",
+    color: "#FCF5BF", colorDark: "#f0d94a", colorText: "#7a6200",
+    title: "Дайте наставляемому выполнить работу самому",
+    tips: [
+      "Не возлагайте слишком много ответственности — это только первые шаги",
+      "Дайте возможность ошибиться самому — так лучше запоминается, как делать не нужно",
+      "Будьте рядом и подсказывайте только при необходимости"
+    ]
+  },
+  "5": {
+    step: "Шаг 5", icon: "💬",
+    color: "#FF99C8", colorDark: "#ff5ea8", colorText: "#8a0050",
+    title: "Попросите рассказать, что было сделано",
+    tips: [
+      "Задавайте открытые вопросы для проверки понимания: «Что ты узнал(а)?»",
+      "Если наставляемый затрудняется, вернитесь к шагам «Я расскажу, ты послушай» и «Я покажу, ты посмотри»",
+      "Открытые ответы выявляют пробелы, которые сложно увидеть иначе"
+    ]
+  },
+  "center": {
+    step: "Сквозной элемент", icon: "🔄",
+    color: "#EDE0FF", colorDark: "#b070f0", colorText: "#5a1a9a",
+    title: "Обратная связь",
+    tips: [
+      "Помогает закрепить желательное поведение наставляемого",
+      "Корректирует неверные действия мягко и своевременно",
+      "Стимулирует профессиональное развитие",
+      "Помогает наставнику и наставляемому достигать поставленных целей"
+    ]
+  }
+};
+
+const visited = new Set();
+let currentId = null;
+let completionShown = false;
+
+const panel           = document.getElementById('panel');
+const panelEmpty      = document.getElementById('panel-empty');
+const panelContent    = document.getElementById('panel-content');
+const panelBadge      = document.getElementById('panel-badge');
+const panelTitle      = document.getElementById('panel-title');
+const panelList       = document.getElementById('panel-list');
+const panelIconCircle = document.getElementById('panel-icon-circle');
+const panelIconEmoji  = document.getElementById('panel-icon-emoji');
+const trackerText     = document.getElementById('tracker-text');
+const trackerDots     = document.getElementById('tracker-dots');
+const completion      = document.getElementById('completion');
+
+const dotColors = ['#E8C0FC','#A8DEFA','#D0F4E0','#FCF5BF','#FF99C8','#d0b0f0'];
+['1','2','3','4','5','center'].forEach((id, i) => {
+  const d = document.createElement('div');
+  d.className = 'tracker-dot';
+  d.id = `dot-${id}`;
+  d.dataset.color = dotColors[i];
+  trackerDots.appendChild(d);
+});
+
+function openPanel(id) {
+  const d = DATA[id];
+  if (!d) return;
+  currentId = id;
+  visited.add(id);
+
+  const el = id === 'center' ? document.getElementById('center-group') : document.getElementById(`petal-${id}`);
+  if (el) el.classList.add('visited', 'active');
+  document.querySelectorAll('.petal-group, #center-group').forEach(g => { if (g.dataset.id !== id) g.classList.remove('active'); });
+
+  panelIconEmoji.textContent = d.icon;
+  panelIconCircle.style.background = d.color;
+  panelBadge.textContent = d.step;
+  panelBadge.style.background = d.color;
+  panelBadge.style.color = d.colorText;
+  panel.style.borderColor = d.colorDark;
+  panelTitle.textContent = d.title;
+
+  panelList.innerHTML = '';
+  d.tips.forEach(tip => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="bullet" style="background:${d.colorDark};"></span>${tip}`;
+    panelList.appendChild(li);
+  });
+
+  panelEmpty.style.display = 'none';
+  panelContent.style.display = 'block';
+  panel.classList.add('visible');
+
+  const dot = document.getElementById(`dot-${id}`);
+  if (dot) { dot.style.background = dot.dataset.color; dot.classList.add('done'); }
+  updateTracker();
+}
+
+function closePanel() {
+  panel.classList.remove('visible');
+  if (currentId) {
+    const el = currentId === 'center' ? document.getElementById('center-group') : document.getElementById(`petal-${currentId}`);
+    if (el) el.classList.remove('active');
+  }
+  currentId = null;
+  setTimeout(() => {
+    panelEmpty.style.display = '';
+    panelContent.style.display = 'none';
+    panel.style.borderColor = 'transparent';
+  }, 280);
+}
+
+function updateTracker() {
+  trackerText.textContent = `Изучено: ${visited.size} из 6`;
+  if (visited.size === 6 && !completionShown) {
+    completionShown = true;
+    setTimeout(() => completion.classList.add('show'), 600);
+  }
+}
+
+document.getElementById('btn-back').addEventListener('click', () => {
+  const flower = document.getElementById('screen-flower');
+  const legend = document.getElementById('screen-legend');
+  // Скрываем кнопку совета при возврате
+  adviceBtnWrap.classList.remove('show');
+  flower.style.opacity = '0';
+  flower.style.transition = 'opacity 0.4s ease';
+  setTimeout(() => {
+    flower.classList.add('screen-hidden');
+    flower.style.opacity = '';
+    flower.style.transition = '';
+    legend.style.display = '';
+    legend.style.opacity = '0';
+    legend.style.transition = 'opacity 0.4s ease';
+    requestAnimationFrame(() => { legend.style.opacity = '1'; });
+  }, 400);
+});
+
+document.querySelectorAll('.petal-group').forEach(g => g.addEventListener('click', () => openPanel(g.dataset.id)));
+document.getElementById('center-group').addEventListener('click', () => openPanel('center'));
+document.getElementById('panel-close').addEventListener('click', closePanel);
+document.getElementById('completion-close').addEventListener('click', () => {
+  completion.classList.remove('show');
+  adviceBtnWrap.classList.add('show');
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePanel(); completion.classList.remove('show'); } });
+
+/* ══ AI ADVICE ══ */
+const adviceBtnWrap = document.getElementById('advice-btn-wrap');
+const adviceBtn     = document.getElementById('advice-btn');
+const aiModal       = document.getElementById('ai-modal');
+const aiModalClose  = document.getElementById('ai-modal-close');
+const aiTextarea    = document.getElementById('ai-textarea');
+const aiSendBtn     = document.getElementById('ai-send-btn');
+const aiResponseWrap= document.getElementById('ai-response-wrap');
+const aiResponseText= document.getElementById('ai-response-text');
+const aiInputArea   = document.getElementById('ai-input-area');
+const aiAgainBtn    = document.getElementById('ai-again-btn');
+const aiPdfBtn      = document.getElementById('ai-pdf-btn');
+
+let lastUserText = '';
+let lastAnswer   = '';
+
+adviceBtn.addEventListener('click', () => aiModal.classList.add('show'));
+aiModalClose.addEventListener('click', () => aiModal.classList.remove('show'));
+
+aiSendBtn.addEventListener('click', async () => {
+  const userText = aiTextarea.value.trim();
+  if (!userText) { aiTextarea.focus(); return; }
+  lastUserText = userText;
+  lastAnswer   = '';
+
+  aiSendBtn.disabled = true;
+  aiSendBtn.textContent = 'Думаю…';
+  aiResponseText.innerHTML = '<div class="ai-dots"><span></span><span></span><span></span></div>';
+  aiResponseWrap.classList.add('show');
+  aiInputArea.style.opacity = '0.4';
+  aiInputArea.style.pointerEvents = 'none';
+
+  const SYSTEM = `Ты — мудрый и тёплый Пятилистник наставничества. Ты отвечаешь в роли волшебного цветка, который знает всё о наставничестве.
+
+ВАЖНО: никогда не используй символы ** или * для выделения текста. Пиши чистым текстом без markdown-разметки.
+
+Структура твоего ответа должна быть строго такой (используй именно эти заголовки):
+
+Общий совет:
+[2–3 предложения с общим советом по ситуации]
+
+Шаг 1. Я расскажу, ты послушай:
+[конкретный совет применительно к ситуации пользователя]
+
+Шаг 2. Я покажу, ты посмотри:
+[конкретный совет применительно к ситуации пользователя]
+
+Шаг 3. Сделаем вместе:
+[конкретный совет применительно к ситуации пользователя]
+
+Шаг 4. Сделай сам, я подскажу:
+[конкретный совет применительно к ситуации пользователя]
+
+Шаг 5. Сделай сам и расскажи:
+[конкретный совет применительно к ситуации пользователя]
+
+Обратная связь:
+[совет по использованию обратной связи в данной ситуации]
+
+Отвечай тепло, мудро, с заботой. Обращайся на «ты». Давай конкретные и применимые советы. Используй красивый литературный русский язык.`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM,
+        messages: [{ role: 'user', content: userText }]
+      })
+    });
+    const data = await resp.json();
+    lastAnswer = (data.content || []).map(b => b.text || '').join('');
+    // Убираем случайно оставшиеся ** если модель всё же вставила
+    lastAnswer = lastAnswer.replace(/\*\*/g, '').replace(/\*/g, '');
+    aiResponseText.textContent = lastAnswer || 'Пятилистник молчит… Попробуй переформулировать вопрос.';
+  } catch(e) {
+    aiResponseText.textContent = 'Что-то пошло не так. Проверь соединение и попробуй снова.';
+  }
+
+  aiSendBtn.disabled = false;
+  aiSendBtn.textContent = 'Получить совет ✨';
+  aiInputArea.style.opacity = '';
+  aiInputArea.style.pointerEvents = '';
+});
+
+aiAgainBtn.addEventListener('click', () => {
+  aiResponseWrap.classList.remove('show');
+  aiResponseText.textContent = '';
+  aiTextarea.value = '';
+  lastUserText = '';
+  lastAnswer   = '';
+  aiTextarea.focus();
+});
+
+/* ══ PDF GENERATION (pure browser, no CDN) ══ */
+aiPdfBtn.addEventListener('click', () => {
+  if (!lastAnswer) return;
+
+  const COLORS = {
+    grad1: '#c478f5', grad2: '#ff99c8', grad3: '#5ab8f5',
+    p1: '#E8C0FC', p2: '#A8DEFA', p3: '#D0F4E0', p4: '#FCF5BF', p5: '#FF99C8',
+    center: '#EDE0FF',
+    dark: '#3a2d4a', mid: '#6b5a7e', bg: '#fdf8ff',
+    border: 'rgba(196,120,245,0.25)'
+  };
+
+  // Парсим структурированный ответ по заголовкам
+  const sections = [
+    { key: 'Общий совет',                    emoji: '🌸', color: '#EDE0FF', border: '#b070f0' },
+    { key: 'Шаг 1. Я расскажу, ты послушай', emoji: '🗣️', color: '#E8C0FC', border: '#c478f5' },
+    { key: 'Шаг 2. Я покажу, ты посмотри',  emoji: '👁️', color: '#A8DEFA', border: '#5ab8f5' },
+    { key: 'Шаг 3. Сделаем вместе',          emoji: '🤝', color: '#D0F4E0', border: '#6de0a8' },
+    { key: 'Шаг 4. Сделай сам, я подскажу', emoji: '🌱', color: '#FCF5BF', border: '#f0d94a' },
+    { key: 'Шаг 5. Сделай сам и расскажи',  emoji: '💬', color: '#FF99C8', border: '#ff5ea8' },
+    { key: 'Обратная связь',                 emoji: '🔄', color: '#EDE0FF', border: '#b070f0' },
+  ];
+
+  function parseAnswer(text) {
+    const result = {};
+    const keys = sections.map(s => s.key);
+    for (let i = 0; i < keys.length; i++) {
+      const start = text.indexOf(keys[i] + ':');
+      if (start === -1) { result[keys[i]] = ''; continue; }
+      const contentStart = start + keys[i].length + 1;
+      const nextStart = keys.slice(i + 1).map(k => text.indexOf(k + ':')).find(p => p > contentStart) ?? text.length;
+      result[keys[i]] = text.slice(contentStart, nextStart).trim();
+    }
+    return result;
+  }
+
+  const parsed = parseAnswer(lastAnswer);
+
+  // Строим HTML для PDF
+  const sectionBlocks = sections.map(s => {
+    const text = parsed[s.key] || '';
+    return `
+      <div style="margin-bottom:18px; border-radius:14px; overflow:hidden; border:2px solid ${s.border};">
+        <div style="background:${s.color}; padding:10px 16px; display:flex; align-items:center; gap:8px;">
+          <span style="font-size:18px;">${s.emoji}</span>
+          <span style="font-family:'Nunito',sans-serif; font-size:13px; font-weight:800; color:#3a2d4a; letter-spacing:0.3px;">${s.key}</span>
+        </div>
+        <div style="background:#fff; padding:12px 16px; font-family:'Nunito',sans-serif; font-size:13px; line-height:1.75; color:#3a2d4a; font-weight:600;">
+          ${text.replace(/\n/g, '<br>')}
+        </div>
+      </div>`;
+  }).join('');
+
+  const pdfHtml = `<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Nunito', sans-serif; background: #fdf8ff; color: #3a2d4a; padding: 40px 48px; max-width: 800px; margin: 0 auto; }
+  @media print {
+    body { padding: 24px 32px; }
+    .no-print { display: none; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  }
+  @page {
+    size: A4;
+    margin: 12mm 14mm;
+  }
+  .pdf-header { text-align: center; margin-bottom: 32px; padding-bottom: 24px; border-bottom: 2px solid #e8d0fc; }
+  .pdf-title {
+    font-size: 26px; font-weight: 800; letter-spacing: -0.5px;
+    background: linear-gradient(90deg, #c478f5, #ff99c8, #5ab8f5);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    margin-bottom: 6px;
+  }
+  .pdf-subtitle { font-size: 13px; color: #6b5a7e; font-weight: 600; }
+  .question-block {
+    background: #fff; border: 2px solid #e0d0f8; border-radius: 14px;
+    padding: 16px 20px; margin-bottom: 28px;
+  }
+  .question-label { font-size: 11px; font-weight: 800; color: #b070f0; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .question-text { font-size: 14px; font-weight: 600; color: #3a2d4a; line-height: 1.7; }
+  .answer-label { font-size: 13px; font-weight: 800; color: #3a2d4a; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .footer { text-align: center; margin-top: 32px; padding-top: 20px; border-top: 1px solid #e8d0fc; font-size: 12px; color: #b0a0c8; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="pdf-header">
+    <div class="pdf-title">🌸 Пятилистник наставничества</div>
+    <div class="pdf-subtitle">Персональный совет для наставника</div>
+  </div>
+
+  <div class="question-block">
+    <div class="question-label">Твой вопрос / ситуация</div>
+    <div class="question-text">${lastUserText.replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}</div>
+  </div>
+
+  <div class="answer-label">🌸 Совет Пятилистника наставничества</div>
+  ${sectionBlocks}
+
+  <div class="footer">Создано с помощью интерактивной модели «Пятилистник наставничества»</div>
+
+  <script>window.onload = () => window.print();<\/script>
+</body>
+</html>`;
+
+  // Скачиваем напрямую через <a download> — не требует разрешения на попапы
+  const blob = new Blob([pdfHtml], { type: 'text/html;charset=utf-8' });
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = 'sovet-pyatilistnika.html';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') aiModal.classList.remove('show');
+});
+
+</script>
+</body>
+</html>
